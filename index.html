@@ -1,0 +1,43 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hotel Booking System - Database Documentation</title><link rel="stylesheet" href="style.css"></head>
+<body>
+<header><b>HOTEL BOOKING SYSTEM</b><nav><a href="#erd">ERD</a><a href="#schema">Schema</a><a href="#sql">SQL</a><a href="#design">Design Decisions</a></nav></header>
+<section class="hero"><small>RELATIONAL DATABASE SYSTEM</small><h1>Hotel Booking System</h1><p>ER diagram, cardinality, database schema, full SQL script, and database design decisions.</p></section>
+
+<section id="erd"><h2>01 — ER Diagram</h2><p>Core entities and their relationships.</p>
+<div class="erd">
+<div class="e guest"><h3>GUEST</h3>PK guest_id<br>first_name<br>last_name<br>email<br>phone</div>
+<div class="e type"><h3>ROOM_TYPE</h3>PK room_type_id<br>type_name<br>description<br>base_price<br>max_guests</div>
+<div class="e room"><h3>ROOM</h3>PK room_id<br>FK room_type_id<br>room_number<br>floor_number<br>status</div>
+<div class="e booking"><h3>BOOKING</h3>PK booking_id<br>FK guest_id<br>FK room_id<br>FK staff_id<br>check_in<br>check_out<br>guests_count<br>status</div>
+<div class="e payment"><h3>PAYMENT</h3>PK payment_id<br>FK booking_id<br>amount<br>payment_method<br>payment_status<br>payment_date</div>
+<div class="e staff"><h3>STAFF</h3>PK staff_id<br>first_name<br>last_name<br>role<br>email</div>
+</div>
+<h3>Relationship & Cardinality</h3>
+<table><tr><th>Parent</th><th>Child</th><th>Cardinality</th><th>Meaning</th></tr>
+<tr><td>Guest</td><td>Booking</td><td>1 : M</td><td>One guest can make many bookings.</td></tr>
+<tr><td>Room Type</td><td>Room</td><td>1 : M</td><td>One room type can have many rooms.</td></tr>
+<tr><td>Room</td><td>Booking</td><td>1 : M</td><td>One room can have many bookings over time.</td></tr>
+<tr><td>Booking</td><td>Payment</td><td>1 : M</td><td>One booking may have multiple payment records.</td></tr>
+<tr><td>Staff</td><td>Booking</td><td>1 : M</td><td>One staff member can process many bookings.</td></tr></table>
+<div class="note"><b>Booking rule:</b> the same room must not have overlapping active bookings. The SQL includes an availability query; the application should check this inside a transaction before confirming a booking.</div>
+</section>
+
+<section id="schema" class="alt"><div class="inner"><h2>02 — Database Schema</h2><p>Keys, data types, constraints and descriptions.</p>
+<article class="schema"><h3>GUEST</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>guest_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Unique guest ID</td></tr><tr><td>first_name</td><td>—</td><td>VARCHAR(60)</td><td>NOT NULL</td><td>First name</td></tr><tr><td>last_name</td><td>—</td><td>VARCHAR(60)</td><td>NOT NULL</td><td>Last name</td></tr><tr><td>email</td><td>UK</td><td>VARCHAR(150)</td><td>NOT NULL, UNIQUE</td><td>Email</td></tr><tr><td>phone</td><td>—</td><td>VARCHAR(30)</td><td>NULL</td><td>Phone number</td></tr></table></article><article class="schema"><h3>ROOM_TYPE</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>room_type_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Room type ID</td></tr><tr><td>type_name</td><td>UK</td><td>VARCHAR(60)</td><td>NOT NULL, UNIQUE</td><td>Type name</td></tr><tr><td>description</td><td>—</td><td>VARCHAR(255)</td><td>NULL</td><td>Description</td></tr><tr><td>base_price</td><td>—</td><td>DECIMAL(10,2)</td><td>NOT NULL, >=0</td><td>Nightly base price</td></tr><tr><td>max_guests</td><td>—</td><td>TINYINT UNSIGNED</td><td>NOT NULL, >0</td><td>Maximum guests</td></tr></table></article><article class="schema"><h3>ROOM</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>room_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Room ID</td></tr><tr><td>room_type_id</td><td>FK</td><td>INT UNSIGNED</td><td>NOT NULL</td><td>References Room_Type</td></tr><tr><td>room_number</td><td>UK</td><td>VARCHAR(10)</td><td>NOT NULL, UNIQUE</td><td>Physical room number</td></tr><tr><td>floor_number</td><td>—</td><td>TINYINT UNSIGNED</td><td>NOT NULL</td><td>Floor</td></tr><tr><td>status</td><td>—</td><td>ENUM</td><td>NOT NULL</td><td>Available/Maintenance/Inactive</td></tr></table></article><article class="schema"><h3>BOOKING</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>booking_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Booking ID</td></tr><tr><td>guest_id</td><td>FK</td><td>INT UNSIGNED</td><td>NOT NULL</td><td>References Guest</td></tr><tr><td>room_id</td><td>FK</td><td>INT UNSIGNED</td><td>NOT NULL</td><td>References Room</td></tr><tr><td>staff_id</td><td>FK</td><td>INT UNSIGNED</td><td>NULL</td><td>References Staff</td></tr><tr><td>check_in</td><td>—</td><td>DATE</td><td>NOT NULL</td><td>Arrival date</td></tr><tr><td>check_out</td><td>—</td><td>DATE</td><td>NOT NULL</td><td>Departure date</td></tr><tr><td>guests_count</td><td>—</td><td>TINYINT UNSIGNED</td><td>NOT NULL, >0</td><td>Number of guests</td></tr><tr><td>status</td><td>—</td><td>ENUM</td><td>NOT NULL</td><td>Booking status</td></tr></table></article><article class="schema"><h3>PAYMENT</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>payment_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Payment ID</td></tr><tr><td>booking_id</td><td>FK</td><td>INT UNSIGNED</td><td>NOT NULL</td><td>References Booking</td></tr><tr><td>amount</td><td>—</td><td>DECIMAL(10,2)</td><td>NOT NULL, >=0</td><td>Amount paid</td></tr><tr><td>payment_method</td><td>—</td><td>ENUM</td><td>NOT NULL</td><td>Cash/Card/BankTransfer/EWallet</td></tr><tr><td>payment_status</td><td>—</td><td>ENUM</td><td>NOT NULL</td><td>Pending/Paid/Refunded/Failed</td></tr><tr><td>payment_date</td><td>—</td><td>DATETIME</td><td>NULL</td><td>Payment date/time</td></tr></table></article><article class="schema"><h3>STAFF</h3><table><tr><th>Column</th><th>Key</th><th>Data Type</th><th>Constraints</th><th>Description</th></tr><tr><td>staff_id</td><td>PK</td><td>INT UNSIGNED</td><td>AUTO_INCREMENT</td><td>Staff ID</td></tr><tr><td>first_name</td><td>—</td><td>VARCHAR(60)</td><td>NOT NULL</td><td>First name</td></tr><tr><td>last_name</td><td>—</td><td>VARCHAR(60)</td><td>NOT NULL</td><td>Last name</td></tr><tr><td>role</td><td>—</td><td>ENUM</td><td>NOT NULL</td><td>Receptionist/Manager/Admin</td></tr><tr><td>email</td><td>UK</td><td>VARCHAR(150)</td><td>NOT NULL, UNIQUE</td><td>Staff email</td></tr></table></article></div></section>
+
+<section id="sql"><h2>03 — Full SQL Script</h2><p>Complete MySQL implementation with tables, keys, constraints, indexes, sample data, availability queries and reports.</p><button onclick="copySQL()">Copy Full SQL</button><pre id="sqlbox"></pre></section>
+
+<section id="design" class="alt"><div class="inner"><h2>04 — Design Decisions</h2><div class="grid">
+<article><h3>Room Type and Room</h3><p>Shared attributes such as base price and capacity belong in Room_Type, while physical room number and status belong in Room. This reduces duplicated data.</p></article>
+<article><h3>Guest and Booking</h3><p>A guest can make many bookings, so Booking stores guest_id as a foreign key instead of copying guest details.</p></article>
+<article><h3>Room and Booking</h3><p>A room can be booked repeatedly over time. Check-in/check-out dates determine whether a room can be reserved.</p></article>
+<article><h3>Payment</h3><p>Payment is separate because a booking may have multiple transactions such as deposits, balances or refunds.</p></article>
+<article><h3>Staff</h3><p>Booking optionally references Staff so the system can record who processed a reservation without duplicating employee details.</p></article>
+<article><h3>3NF</h3><p>Each table stores attributes belonging to its entity. Room type information is not repeated in Room, guest information is not repeated in Booking, and payment information is not mixed into Booking.</p></article>
+<article><h3>Primary Keys</h3><p>Every entity has a unique identifier used by related tables.</p></article>
+<article><h3>Foreign Keys</h3><p>Foreign keys maintain referential integrity and prevent invalid relationships.</p></article>
+</div></div></section>
+<footer>Hotel Booking System • ERD • Schema • SQL • Design Decisions</footer>
+<script src="script.js"></script></body></html>
